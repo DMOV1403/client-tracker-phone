@@ -739,6 +739,18 @@ dialog::backdrop { background: rgb(0 0 0 / 0.35); overflow: hidden; overscroll-b
 @media (prefers-color-scheme: dark) { .toast .pill-btn, .update .pill-btn { background: rgb(0 0 0 / 0.1); } }
 .update { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 64px); }
 
+/* ---------- Add to Home Screen guide ---------- */
+
+.install { margin: 8px 16px 16px; padding: 16px; border-radius: 14px; background: var(--card); box-shadow: 0 0 0 0.5px var(--line); }
+.install h2 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+.install ol { margin: 0; padding: 0; list-style: none; }
+.install li { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: 15px; }
+.install li > span:nth-child(2) { flex: 1; }
+.install li small { display: block; color: var(--ink-3); font-size: 13px; }
+.install li .icon { color: var(--accent); }
+.install-num { display: grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 50%; background: var(--raise); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; flex: none; }
+.install p { margin: 8px 0 4px; color: var(--ink-2); font-size: 14px; }
+
 /* ---------- Love note and water reminder ---------- */
 
 .sweet[popover] {

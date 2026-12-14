@@ -1,6 +1,7 @@
 import { useRef, useState } from "preact/hooks";
 import { NeedsPassword, NotABackup, WrongPassword, encrypt, fileName, merge, parse, toJson, type Data, Damaged } from "./backup";
-import { replaceAll, setMeta, state, toast, useStore, wipeAll } from "./store";
+import { replaceAll, setMeta, setSync, state, toast, useStore, wipeAll } from "./store";
+import { backupNow, connect, SyncError } from "./sync";
 import { Confirm, Icon, Page, Row, Section, Sheet } from "./ui";
 
 const CURRENCIES = ["EUR", "CHF", "GBP", "USD", "SEK", "NOK", "DKK", "PLN", "CZK", "TRY", "AED"];
@@ -10,6 +11,9 @@ export function MoreScreen() {
   const [exportOpen, setExportOpen] = useState(false);
   const [pending, setPending] = useState<{ text: string; name: string } | null>(null);
   const [wipe, setWipe] = useState(false);
+  const [autoOpen, setAutoOpen] = useState(false);
+  const [stopAuto, setStopAuto] = useState(false);
+  const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const age = s.lastBackup ? Math.floor((Date.now() - Date.parse(s.lastBackup)) / 86400000) : null;
 
@@ -40,7 +44,41 @@ export function MoreScreen() {
   return (
     <Page title="More">
       <Section
-        title="Backup"
+        title="Automatic backup"
+        footer={
+          s.sync
+            ? `Encrypted on this iPhone, then saved to ${s.sync.repo} on GitHub a few seconds after each change. Old backups are never deleted. On a new phone, turn this on with the same details to get everything back.`
+            : "Saves an encrypted copy to your own private GitHub repository after every change, with nothing to remember. Free."
+        }
+      >
+        {s.sync ? (
+          <>
+            <Row
+              lead={<Icon name={s.syncError ? "shield" : "check"} />}
+              title={s.syncError ? "Not backed up" : s.syncAt ? `Backed up ${ago(s.syncAt)}` : "Waiting for the first backup"}
+              detail={s.syncError || undefined}
+              tone={s.syncError ? "danger" : undefined}
+            />
+            <Row
+              onClick={async () => {
+                if (busy) return;
+                setBusy(true);
+                await backupNow();
+                setBusy(false);
+                toast(state.syncError ? "Backup failed" : "Backed up");
+              }}
+              lead={<Icon name="upload" />}
+              title={busy ? "Backing up…" : "Back up now"}
+            />
+            <Row onClick={() => setStopAuto(true)} lead={<Icon name="x" />} title="Turn off" />
+          </>
+        ) : (
+          <Row onClick={() => setAutoOpen(true)} lead={<Icon name="shield" />} title="Turn on automatic backup" chevron tone="accent" />
+        )}
+      </Section>
+
+      <Section
+        title="Backup file"
         footer={
           age === null
             ? "Your data lives only on this iPhone. If the phone is lost or the app is removed, a backup is the only copy."
@@ -74,8 +112,15 @@ export function MoreScreen() {
         </label>
       </Section>
 
-      <Section title="Privacy" footer="The app has no account and no server. It cannot send anything anywhere: the page itself forbids network requests.">
-        <Row lead={<Icon name="lock" />} title="Stored only on this iPhone" />
+      <Section
+        title="Privacy"
+        footer={
+          s.sync
+            ? "The app has no account and no server of its own. The only thing it sends is the encrypted backup, and only to your GitHub repository; without the backup password nobody can read it, not even GitHub."
+            : "The app has no account and no server. Nothing leaves this iPhone unless you turn on automatic backup."
+        }
+      >
+        <Row lead={<Icon name="lock" />} title={s.sync ? "Stored on this iPhone, encrypted copy on GitHub" : "Stored only on this iPhone"} />
         <Row lead={<Icon name="shield" />} title={s.persisted ? "Protected from automatic clean-up" : "Add to Home Screen to protect your data"} detail={s.persisted ? undefined : "Safari may clear data of sites in tabs; installed apps keep it"} />
       </Section>
 
@@ -86,6 +131,18 @@ export function MoreScreen() {
       <p class="version">Client Tracker · version {__APP_VERSION__}</p>
 
       <ExportSheet open={exportOpen} onClose={() => setExportOpen(false)} />
+      <AutoBackupSheet open={autoOpen} onClose={() => setAutoOpen(false)} />
+      <Confirm
+        open={stopAuto}
+        title="Turn off automatic backup?"
+        body="New changes are no longer saved to GitHub. The backups already there stay where they are."
+        action="Turn off"
+        onClose={() => setStopAuto(false)}
+        onConfirm={() => {
+          void setSync(null);
+          toast("Automatic backup is off");
+        }}
+      />
       <PasswordSheet
         pending={pending}
         onClose={() => setPending(null)}
@@ -243,6 +300,71 @@ function PasswordSheet({ pending, onClose, onTry }: { pending: { name: string } 
         </label>
       </div>
       <p class={`sheet-hint${wrong ? " warn" : ""}`} role={wrong ? "alert" : undefined}>{wrong ? "Wrong password." : " "}</p>
+    </Sheet>
+  );
+}
+
+function ago(iso: string): string {
+  const min = Math.floor((Date.now() - Date.parse(iso)) / 60000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} hour${h === 1 ? "" : "s"} ago`;
+  const d = Math.floor(h / 24);
+  return `${d} day${d === 1 ? "" : "s"} ago`;
+}
+
+function AutoBackupSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [repo, setRepo] = useState("");
+  const [token, setToken] = useState("");
+  const [pw, setPw] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const close = () => {
+    setToken("");
+    setPw("");
+    setError("");
+    setBusy(false);
+    onClose();
+  };
+  return (
+    <Sheet
+      open={open}
+      title="Automatic backup"
+      onClose={close}
+      doneLabel={busy ? "Connecting…" : "Turn on"}
+      doneDisabled={!repo || !token || !pw || busy}
+      onDone={async () => {
+        setBusy(true);
+        setError("");
+        try {
+          const r = await connect({ repo, token, password: pw });
+          close();
+          toast(r.added + r.updated ? `Turned on. Got back ${r.added} new, ${r.updated} updated` : "Automatic backup is on");
+        } catch (e) {
+          setBusy(false);
+          setError(e instanceof SyncError ? e.message : e instanceof NotABackup || e instanceof Damaged ? "The newest file in that repository is not a Client Tracker backup." : "Could not connect. Try again.");
+        }
+      }}
+    >
+      <p class="sheet-text">Set this up once. On a new phone, use the same three details to get everything back.</p>
+      <div class="group">
+        <label class="field">
+          <span class="field-label">Repository</span>
+          <input value={repo} placeholder="owner/name" autoCapitalize="none" autoCorrect="off" spellcheck={false} enterKeyHint="next" maxLength={140} onInput={(e) => setRepo(e.currentTarget.value)} />
+        </label>
+        <label class="field">
+          <span class="field-label">Access token</span>
+          <input type="password" value={token} placeholder="github_pat_…" autoCapitalize="none" autoCorrect="off" spellcheck={false} autoComplete="off" enterKeyHint="next" maxLength={400} onInput={(e) => setToken(e.currentTarget.value)} />
+        </label>
+        <label class="field">
+          <span class="field-label">Backup password</span>
+          <input type="password" value={pw} autoComplete="new-password" enterKeyHint="done" maxLength={200} onInput={(e) => setPw(e.currentTarget.value)} />
+        </label>
+      </div>
+      <p class={`sheet-hint${error ? " warn" : ""}`} role={error ? "alert" : undefined}>
+        {error || "Write the password down somewhere safe. Without it the backups cannot be opened, not even by you."}
+      </p>
     </Sheet>
   );
 }

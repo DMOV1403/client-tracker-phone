@@ -70,6 +70,8 @@ async function run(name: string, browser: Browser, device: object) {
   check((await page.locator(".large-title").first().textContent()) === "Today", "v2 opens on the next launch");
   await page.goto(`${URL0}#/trips`);
   const ticket = page.locator(".ticket", { hasText: "Sicily" });
+  // Changing only the #part redraws on the next frame; wait for it instead of reading at once.
+  await ticket.waitFor({ timeout: 5000 }).catch(() => {});
   check(await ticket.isVisible().catch(() => false) && (await ticket.textContent())!.includes("CO-555"), "v1 client, booking number and destination carried over");
   await ticket.click();
   check((await page.locator("textarea").first().inputValue()) === "Q: ferry times?", "v1 notes carried over to the trip");

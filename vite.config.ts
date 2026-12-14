@@ -3,12 +3,12 @@ import preact from "@preact/preset-vite";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
-// The built app talks to nobody: this policy forbids every network request
-// from the page and allows only its own files. Added to the built page only,
+// The built app talks to one place only: GitHub's API, for the optional automatic
+// backup (encrypted on the phone first). Every other network request is forbidden. Added to the built page only,
 // because the dev server needs its own live-reload connection.
 const CSP =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; " +
-  "connect-src 'none'; font-src 'self'; manifest-src 'self'; worker-src 'self'; " +
+  "connect-src https://api.github.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; " +
   "object-src 'none'; base-uri 'none'; form-action 'none'";
 
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));

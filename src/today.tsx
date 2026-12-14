@@ -1,3 +1,4 @@
+import { InstallHint } from "./install";
 import { daysBetween, relDay, showDay, showRange, today, isDay, type Trip } from "./model";
 import { reminders, travellingNow, AHEAD, type Reminder, type Kind } from "./reminders";
 import { clientById, dismiss, toast, undismiss, useStore } from "./store";
@@ -28,7 +29,8 @@ export function TodayScreen({ onNew }: { onNew: () => void }) {
     .filter((t) => t.status === "booked" && isDay(t.start) && t.start > now)
     .sort((a, b) => a.start.localeCompare(b.start))[0];
   const backupAge = s.lastBackup ? Math.floor((Date.now() - Date.parse(s.lastBackup)) / 86400000) : null;
-  const needsBackup = s.clients.length > 0 && (backupAge === null || backupAge >= 30);
+  // With automatic backup on, only a failing backup needs her attention.
+  const needsBackup = s.clients.length > 0 && (s.sync ? !!s.syncError : backupAge === null || backupAge >= 30);
 
   const dateLine = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
@@ -42,12 +44,13 @@ export function TodayScreen({ onNew }: { onNew: () => void }) {
         </button>
       }
     >
+      <InstallHint />
       {needsBackup && (
         <a class="banner" href="#/more">
           <Icon name="shield" />
           <span>
-            <strong>{backupAge === null ? "No backup yet" : `Last backup ${backupAge} days ago`}</strong>
-            <span>Your clients live only on this phone. Save a copy to Files.</span>
+            <strong>{s.sync ? "Automatic backup is not working" : backupAge === null ? "No backup yet" : `Last backup ${backupAge} days ago`}</strong>
+            <span>{s.sync ? s.syncError : "Your clients live only on this phone. Turn on automatic backup."}</span>
           </span>
           <Icon name="chevron" />
         </a>

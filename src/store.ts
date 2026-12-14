@@ -14,6 +14,18 @@ export interface State {
   lastBackup: string; // ISO time or ""
   currency: string;
   persisted: boolean;
+  /** Automatic backup to a private GitHub repository, or null when it is off. */
+  sync: SyncConfig | null;
+  /** ISO time of the last automatic backup that reached the repository, or "". */
+  syncAt: string;
+  /** Why the last automatic backup failed, or "". Kept in memory only. */
+  syncError: string;
+}
+
+export interface SyncConfig {
+  repo: string; // "owner/name"
+  token: string;
+  password: string;
 }
 
 export const state: State = {
@@ -25,6 +37,16 @@ export const state: State = {
   lastBackup: "",
   currency: "EUR",
   persisted: false,
+  sync: null,
+  syncAt: "",
+  syncError: "",
+};
+
+// Called after every change that reached the disk; the automatic backup listens here.
+const savedListeners = new Set<() => void>();
+export const onSaved = (f: () => void) => {
+  savedListeners.add(f);
+  return () => void savedListeners.delete(f);
 };
 
 const subs = new Set<() => void>();
@@ -81,6 +103,9 @@ export async function init() {
     state.dismissed = new Set(Array.isArray(meta.dismissed) ? (meta.dismissed as string[]).filter((k) => typeof k === "string").slice(-2000) : []);
     state.lastBackup = typeof meta.lastBackup === "string" ? meta.lastBackup : "";
     state.currency = typeof meta.currency === "string" ? meta.currency : "EUR";
+    const sc = meta.sync as Partial<SyncConfig> | undefined;
+    state.sync = sc && typeof sc.repo === "string" && typeof sc.token === "string" && typeof sc.password === "string" ? { repo: sc.repo, token: sc.token, password: sc.password } : null;
+    state.syncAt = typeof meta.syncAt === "string" ? meta.syncAt : "";
     setCurrency(state.currency);
     state.ready = true;
   } catch (e) {
@@ -98,7 +123,10 @@ export async function init() {
 let queue: Promise<unknown> = Promise.resolve();
 function persist(write: () => Promise<void>): Promise<boolean> {
   const run = write().then(
-    () => true,
+    () => {
+      savedListeners.forEach((f) => f());
+      return true;
+    },
     () => {
       toast("Could not save. Is the phone storage full?");
       return false;
@@ -194,6 +222,21 @@ export function setMeta(k: "lastBackup" | "currency", v: string) {
   void commit({ meta: { [k]: v } });
 }
 
+/** Settings for the automatic backup (null turns it off). */
+export function setSync(cfg: SyncConfig | null) {
+  state.sync = cfg;
+  state.syncError = "";
+  emit();
+  return persist(() => db.write({ meta: { sync: cfg } }));
+}
+
+export function setSyncStatus(at: string, error: string) {
+  state.syncError = error;
+  if (at) state.syncAt = at;
+  emit();
+  if (at) void db.write({ meta: { syncAt: at } }).catch(() => {});
+}
+
 export function replaceAll(clients: Client[], trips: Trip[]) {
   state.clients = clients;
   state.trips = trips;
@@ -207,6 +250,9 @@ export function wipeAll() {
   state.dismissed = new Set();
   state.lastBackup = "";
   state.currency = "EUR";
+  state.sync = null;
+  state.syncAt = "";
+  state.syncError = "";
   setCurrency("EUR");
   emit();
   void persist(() => db.wipe());
