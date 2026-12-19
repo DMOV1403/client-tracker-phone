@@ -605,7 +605,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .tabbar {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   background: var(--bar);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
@@ -762,7 +762,9 @@ dialog::backdrop { background: rgb(0 0 0 / 0.35); overflow: hidden; overscroll-b
   display: none;
   align-items: center;
   gap: 10px;
-  max-width: calc(100% - 32px);
+  /* left: 50% would otherwise leave it only half the screen to wrap in */
+  width: max-content;
+  max-width: calc(100vw - 32px);
   padding: 6px 6px 6px 14px;
   border-radius: 99px;
   background: var(--card);
@@ -846,3 +848,49 @@ dialog::backdrop { background: rgb(0 0 0 / 0.35); overflow: hidden; overscroll-b
 }
 
 .loading-note { margin: 40vh 32px 0; text-align: center; color: var(--ink-2); font-size: 17px; line-height: 1.4; }
+
+/* ---- Tasks tab */
+.task-open { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 0; text-align: start; color: inherit; }
+.task-open .task-text { padding: 0; }
+.task-meta { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 13px; color: var(--ink-2); }
+.running-text { color: var(--accent); font-weight: 500; }
+.task.running { box-shadow: inset 3px 0 0 var(--accent); }
+.play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--accent-soft);
+  position: relative;
+}
+.play::after { content: ""; position: absolute; inset: -4px; }
+.play .icon { inline-size: 16px; block-size: 16px; fill: currentColor; stroke: none; }
+.play.on { color: var(--accent-ink); background: var(--accent); }
+.tasks-controls { display: grid; gap: 10px; margin: 0 16px 8px; }
+.sheet-note { margin: 8px 16px 16px; font-size: 13px; color: var(--ink-2); }
+.row[disabled] { opacity: 0.45; }
+
+/* ---- To-do numbers: four figures, then one small chart where only today wears the accent. */
+.stats { margin-inline: 16px; }
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--card); border-radius: var(--r-card); }
+.stat-label { font-size: 13px; color: var(--ink-2); }
+.stat-num { font: 600 28px/1.1 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+.stat-note { font-size: 12px; color: var(--ink-3); }
+.week-chart { margin: 8px 0 0; padding: 12px 14px 10px; background: var(--card); border-radius: var(--r-card); }
+.week-chart figcaption { font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
+.bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; block-size: 104px; align-items: end; border-bottom: 1px solid var(--line); }
+.bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; block-size: 100%; position: relative; }
+.wk-bar { display: block; flex: none; inline-size: 100%; max-inline-size: 28px; background: var(--line-strong); border-radius: 4px 4px 0 0; }
+.bar-col.today .wk-bar { background: var(--accent); }
+.bar-val { font: 500 11px/1 var(--mono); color: var(--ink-2); margin-bottom: 4px; }
+.bar-day { position: absolute; inset-block-end: -20px; font-size: 11px; color: var(--ink-3); }
+.week-chart .bars { margin-bottom: 22px; }
+
+/* ---- Task nudge note: it has an Open link, so it takes taps. */
+.sweet.task .sweet-icon { color: var(--accent); }
+.sweet.task { border-radius: 18px; }
+.sweet-go { pointer-events: auto; display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: 8px; font-weight: 600; color: var(--accent); white-space: nowrap; }

@@ -5,7 +5,8 @@ import {
   relDay, showDay, showMoney, showRange, today, uid, blankClient, type Booking, type BookingType, type Status, type Trip,
 } from "./model";
 import { clientById, deleteTrip, saveClient, saveTrip, state, toast, tripById, useStore } from "./store";
-import { patchTrip, setTaskDone } from "./actions";
+import { patchTrip } from "./actions";
+import { TaskRow, TaskSheet, type TaskRef } from "./tasks";
 import { back, go } from "./router";
 import { Avatar, Confirm, DateField, Empty, Icon, NoteField, Page, Row, SearchBox, Section, Segmented, Sheet, TextField, Toggle } from "./ui";
 
@@ -310,8 +311,9 @@ function Money({ t, now }: { t: Trip; now: string }) {
 function Tasks({ t, now }: { t: Trip; now: string }) {
   const [text, setText] = useState("");
   const [due, setDue] = useState("");
+  const [editing, setEditing] = useState<TaskRef | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const open = t.tasks.filter((x) => !x.done).sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999") || a.created.localeCompare(b.created));
+  const open = t.tasks.filter((x) => !x.done).sort((a, b) => (b.startedAt ? 1 : 0) - (a.startedAt ? 1 : 0) || (a.due || "9999").localeCompare(b.due || "9999") || a.created.localeCompare(b.created));
   const done = t.tasks.filter((x) => x.done).sort((a, b) => b.doneAt.localeCompare(a.doneAt));
   const add = async () => {
     const v = text.trim();
@@ -346,38 +348,14 @@ function Tasks({ t, now }: { t: Trip; now: string }) {
         </span>
         <button type="submit" class="btn small" disabled={!text.trim()}>Add</button>
       </form>
-      {open.map((task) => (
-        <div class="task">
-          <button type="button" class="check" role="checkbox" aria-checked="false" aria-label={`Done: ${task.text}`} onClick={() => void setTaskDone(t.id, task.id, true)} />
-          <span class="task-text">{task.text}</span>
-          {task.due && <span class={`task-due${task.due < now ? " late-text" : ""}`}>{relDay(task.due, now)}</span>}
-          <button
-            type="button"
-            class="icon-only"
-            aria-label={`Delete task: ${task.text}`}
-            onClick={async () => {
-              const copy = structuredClone(task);
-              await set(t.id, (x) => (x.tasks = x.tasks.filter((y) => y.id !== task.id)));
-              toast("Task deleted", () => void set(t.id, (x) => x.tasks.push(copy)));
-            }}
-          >
-            <Icon name="x" />
-          </button>
-        </div>
-      ))}
+      {open.map((task) => <TaskRow t={t} task={task} now={now} nowMs={Date.now()} showTrip={false} canDelete onOpen={() => setEditing({ tripId: t.id, taskId: task.id })} />)}
       {done.length > 0 && (
         <details class="done-list">
           <summary>Done ({done.length})</summary>
-          {done.map((task) => (
-            <div class="task done">
-              <button type="button" class="check on" role="checkbox" aria-checked="true" aria-label={`Not done: ${task.text}`} onClick={() => void setTaskDone(t.id, task.id, false)}>
-                <Icon name="check" />
-              </button>
-              <span class="task-text">{task.text}</span>
-            </div>
-          ))}
+          {done.map((task) => <TaskRow t={t} task={task} now={now} nowMs={Date.now()} showTrip={false} onOpen={() => setEditing({ tripId: t.id, taskId: task.id })} />)}
         </details>
       )}
+      <TaskSheet at={editing} onClose={() => setEditing(null)} />
     </Section>
   );
 }

@@ -4,7 +4,7 @@
 import { useEffect, useState } from "preact/hooks";
 
 export type Route =
-  | { tab: "today" | "trips" | "clients" | "more"; screen: "tab" }
+  | { tab: "today" | "trips" | "tasks" | "clients" | "more"; screen: "tab" }
   | { tab: "trips"; screen: "trip"; id: string }
   | { tab: "clients"; screen: "client"; id: string };
 
@@ -20,7 +20,7 @@ export function parse(hash = location.hash): Route {
   const [, a = "", b = ""] = hash.replace(/^#/, "").split("/");
   if (a === "trip" && b) return { tab: "trips", screen: "trip", id: decode(b) };
   if (a === "client" && b) return { tab: "clients", screen: "client", id: decode(b) };
-  if (a === "trips" || a === "clients" || a === "more") return { tab: a, screen: "tab" };
+  if (a === "trips" || a === "tasks" || a === "clients" || a === "more") return { tab: a, screen: "tab" };
   return { tab: "today", screen: "tab" };
 }
 

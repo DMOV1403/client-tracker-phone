@@ -37,6 +37,10 @@ const PATHS: Record<string, string> = {
   share: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13",
   addbox: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8",
   drop: "M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z",
+  play: "M7 4.5v15l12-7.5z",
+  pause: "M8 4h2.5v16H8zM13.5 4H16v16h-2.5z",
+  bell: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0",
+  chart: "M3 3v18h18M8 17V11M13 17V7M18 17v-4",
   sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42",
 };
 
@@ -46,6 +50,21 @@ export function Icon({ name, label }: { name: keyof typeof PATHS | string; label
       <path d={PATHS[name] ?? ""} />
     </svg>
   );
+}
+
+/** Re-draws every half minute, so times and time-based reminders stay current. Returns now. */
+export function useTick(ms = 30_000) {
+  const [, set] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => set((n) => n + 1), ms);
+    const onVis = () => !document.hidden && set((n) => n + 1);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [ms]);
+  return Date.now();
 }
 
 // ---- Navigation bar with an iOS-style large title that collapses into the bar on scroll.

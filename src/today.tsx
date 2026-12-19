@@ -1,9 +1,11 @@
 import { InstallHint } from "./install";
 import { daysBetween, relDay, showDay, showRange, today, isDay, type Trip } from "./model";
-import { reminders, travellingNow, AHEAD, type Reminder, type Kind } from "./reminders";
+import { reminders, travellingNow, unfinished, AHEAD, type Reminder, type Kind, type Unfinished } from "./reminders";
+import { prefs, usePrefs } from "./prefs";
+import { showDuration } from "./stats";
 import { clientById, dismiss, toast, undismiss, useStore } from "./store";
-import { setPaid, setTaskDone } from "./actions";
-import { Empty, Icon, Page, Row, Section } from "./ui";
+import { setPaid, setTaskDone, snoozeTask } from "./actions";
+import { Empty, Icon, Page, Row, Section, useTick } from "./ui";
 
 const KIND_ICON: Record<Kind, string> = {
   task: "task",
@@ -25,6 +27,9 @@ export function TodayScreen({ onNew }: { onNew: () => void }) {
   const due = list.filter((r) => r.date === now);
   const soon = list.filter((r) => r.date > now);
   const away = travellingNow(s.trips, now);
+  usePrefs();
+  const nowMs = useTick();
+  const stuck = unfinished(s.clients, s.trips, nowMs, prefs().nudgeHours);
   const nextTrip = s.trips
     .filter((t) => t.status === "booked" && isDay(t.start) && t.start > now)
     .sort((a, b) => a.start.localeCompare(b.start))[0];
@@ -56,6 +61,12 @@ export function TodayScreen({ onNew }: { onNew: () => void }) {
         </a>
       )}
 
+      {stuck.length > 0 && (
+        <Section title={<span class="overdue-head">Started, not finished</span>} footer="Tick it when it's done, or snooze the reminder for an hour.">
+          {stuck.map((u) => <StuckRow u={u} />)}
+        </Section>
+      )}
+
       {away.length > 0 && (
         <Section title="Travelling now">
           {away.map((t) => <AwayRow t={t} now={now} />)}
@@ -70,7 +81,7 @@ export function TodayScreen({ onNew }: { onNew: () => void }) {
       {due.length > 0 && <Section title="Today">{due.map((r) => <ReminderRow r={r} now={now} />)}</Section>}
       {soon.length > 0 && <Section title={`Next ${AHEAD} days`}>{soon.map((r) => <ReminderRow r={r} now={now} />)}</Section>}
 
-      {!list.length && !away.length && (
+      {!list.length && !away.length && !stuck.length && (
         s.clients.length ? (
           <Empty icon="today" title="Nothing due">
             <p>No payments, tasks or departures in the next {AHEAD} days.</p>
@@ -88,6 +99,26 @@ export function TodayScreen({ onNew }: { onNew: () => void }) {
         )
       )}
     </Page>
+  );
+}
+
+function StuckRow({ u }: { u: Unfinished }) {
+  return (
+    <div class="reminder late">
+      <a class="reminder-main" href="#/tasks">
+        <span class="kind task"><Icon name="bell" /></span>
+        <span class="row-main">
+          <span class="row-title">{u.text}</span>
+          <span class="row-detail">{u.detail} · started {showDuration(Date.now() - Date.parse(u.startedAt))} ago</span>
+        </span>
+      </a>
+      <button type="button" class="pill-btn" aria-label={`Snooze 1 hour: ${u.text}`} onClick={async () => { await snoozeTask(u.tripId, u.taskId, Date.now() + 3600_000); toast("Reminder in 1 hour"); }}>
+        Snooze
+      </button>
+      <button type="button" class="tick" aria-label={`Mark done: ${u.text}`} onClick={() => void setTaskDone(u.tripId, u.taskId, true)}>
+        <Icon name="check" />
+      </button>
+    </div>
   );
 }
 

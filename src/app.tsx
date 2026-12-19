@@ -3,11 +3,14 @@ import { reminders } from "./reminders";
 import { blocked, runUndo, toastAction, toastText, useStore } from "./store";
 import { tabHref, useRoute, type Route } from "./router";
 import { today } from "./model";
-import { Icon } from "./ui";
+import { Icon, useTick } from "./ui";
 import { TodayScreen } from "./today";
 import { TripScreen, TripsScreen } from "./trips";
 import { ClientScreen, ClientsScreen } from "./clients";
 import { MoreScreen } from "./more";
+import { TasksScreen } from "./tasks";
+import { unfinished } from "./reminders";
+import { prefs, usePrefs } from "./prefs";
 import { NewClientSheet, NewTripSheet } from "./new";
 import { onUpdate, applyUpdate } from "./sw-client";
 import { Sweet } from "./sweet";
@@ -15,6 +18,8 @@ import { Sweet } from "./sweet";
 export function App() {
   const s = useStore();
   const route = useRoute();
+  usePrefs();
+  useTick();
   const [newTrip, setNewTrip] = useState<{ clientId: string } | null>(null);
   const [newClient, setNewClient] = useState(false);
   const [update, setUpdate] = useState(false);
@@ -50,7 +55,7 @@ export function App() {
   }
 
   const openNewTrip = (clientId = "") => setNewTrip({ clientId });
-  const due = reminders(s.clients, s.trips, today(), s.dismissed).filter((r) => r.date <= today()).length;
+  const due = reminders(s.clients, s.trips, today(), s.dismissed).filter((r) => r.date <= today()).length + unfinished(s.clients, s.trips, Date.now(), prefs().nudgeHours).length;
 
   return (
     <>
@@ -74,6 +79,7 @@ function screen(r: Route, newTrip: (clientId?: string) => void, newClient: () =>
   if (r.screen === "trip") return <TripScreen id={r.id} key={r.id} />;
   if (r.screen === "client") return <ClientScreen id={r.id} key={r.id} onNewTrip={newTrip} />;
   if (r.tab === "trips") return <TripsScreen onNew={() => newTrip()} />;
+  if (r.tab === "tasks") return <TasksScreen />;
   if (r.tab === "clients") return <ClientsScreen onNewClient={newClient} />;
   if (r.tab === "more") return <MoreScreen />;
   return <TodayScreen onNew={() => newTrip()} />;
@@ -82,6 +88,7 @@ function screen(r: Route, newTrip: (clientId?: string) => void, newClient: () =>
 const TABS: [Route["tab"], string, string][] = [
   ["today", "Today", "today"],
   ["trips", "Trips", "trips"],
+  ["tasks", "Tasks", "task"],
   ["clients", "Clients", "clients"],
   ["more", "More", "more"],
 ];

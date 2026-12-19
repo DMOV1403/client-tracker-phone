@@ -17,7 +17,7 @@ describe("long text is never cut on load", () => {
 
   it("keeps a long task and many tasks on a trip", () => {
     const t = blankTrip("c-12345678");
-    t.tasks = Array.from({ length: 600 }, (_, i) => ({ id: `task-${String(i).padStart(6, "0")}`, text: "x".repeat(450), due: "", done: false, doneAt: "", created: "2026-12-01T00:00:00.000Z" }));
+    t.tasks = Array.from({ length: 600 }, (_, i) => ({ id: `task-${String(i).padStart(6, "0")}`, text: "x".repeat(450), due: "", done: false, doneAt: "", created: "2026-12-01T00:00:00.000Z" })) as unknown as typeof t.tasks; // the older shape, without the v2.2 fields
     const back = normTrip(JSON.parse(JSON.stringify(t)));
     expect(back.tasks).toHaveLength(600);
     expect(back.tasks[0].text.length).toBe(450);

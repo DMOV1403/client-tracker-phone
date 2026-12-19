@@ -32,6 +32,9 @@ export interface Task {
   done: boolean;
   doneAt: string; // ISO time or ""
   created: string;
+  startedAt: string; // ISO time she started working on it, "" when not in progress
+  workedMs: number; // time spent on it in earlier sessions (before the last pause)
+  snoozedUntil: string; // ISO time; no "unfinished" reminder before this
 }
 
 export interface Booking {
@@ -268,7 +271,7 @@ export function blankTrip(clientId: string): Trip {
 }
 
 export function newTask(text: string, due = ""): Task {
-  return { id: uid(), text, due, done: false, doneAt: "", created: nowIso() };
+  return { id: uid(), text, due, done: false, doneAt: "", created: nowIso(), startedAt: "", workedMs: 0, snoozedUntil: "" };
 }
 
 export function initials(name: string): string {

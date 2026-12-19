@@ -2,7 +2,8 @@ import { useRef, useState } from "preact/hooks";
 import { NeedsPassword, NotABackup, WrongPassword, encrypt, fileName, merge, parse, toJson, type Data, Damaged } from "./backup";
 import { replaceAll, setMeta, setSync, state, toast, useStore, wipeAll } from "./store";
 import { backupNow, connect, SyncError } from "./sync";
-import { Confirm, Icon, Page, Row, Section, Sheet } from "./ui";
+import { Confirm, Icon, Page, Row, Section, Sheet, Toggle } from "./ui";
+import { NUDGE_CHOICES, setPrefs, usePrefs } from "./prefs";
 
 const CURRENCIES = ["EUR", "CHF", "GBP", "USD", "SEK", "NOK", "DKK", "PLN", "CZK", "TRY", "AED"];
 
@@ -102,6 +103,8 @@ export function MoreScreen() {
           }}
         />
       </Section>
+
+      <Reminders />
 
       <Section title="Settings">
         <label class="field">
@@ -366,5 +369,38 @@ function AutoBackupSheet({ open, onClose }: { open: boolean; onClose: () => void
         {error || "Write the password down somewhere safe. Without it the backups cannot be opened, not even by you."}
       </p>
     </Sheet>
+  );
+}
+
+function Reminders() {
+  const p = usePrefs();
+  const hours = Array.from({ length: 25 }, (_, h) => h);
+  const label = (h: number) => (h === 24 ? "midnight" : new Date(2026, 0, 1, h).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
+  return (
+    <Section title="Reminders" footer="Reminders show while the app is open. For an alert when it is closed, open a task and tap Add alert to Calendar.">
+      <Toggle label="Unfinished tasks" detail="When a task you started is still not done" checked={p.nudgeHours > 0} onChange={(v) => setPrefs({ nudgeHours: v ? 2 : 0 })} />
+      {p.nudgeHours > 0 && (
+        <label class="field">
+          <span class="field-label">Remind after</span>
+          <select value={p.nudgeHours} onChange={(e) => setPrefs({ nudgeHours: Number(e.currentTarget.value) })}>
+            {NUDGE_CHOICES.filter(Boolean).map((h) => <option value={h}>{h === 1 ? "1 hour" : `${h} hours`}</option>)}
+          </select>
+        </label>
+      )}
+      <Toggle label="Drink water" detail="Once an hour" checked={p.water} onChange={(v) => setPrefs({ water: v })} />
+      <Toggle label="I love you" detail="When you open the app" checked={p.love} onChange={(v) => setPrefs({ love: v })} />
+      <label class="field">
+        <span class="field-label">Quiet before</span>
+        <select value={p.from} onChange={(e) => setPrefs({ from: Number(e.currentTarget.value) })}>
+          {hours.slice(0, 24).map((h) => <option value={h}>{label(h)}</option>)}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">Quiet after</span>
+        <select value={p.until} onChange={(e) => setPrefs({ until: Number(e.currentTarget.value) })}>
+          {hours.filter((h) => h > p.from).map((h) => <option value={h}>{label(h)}</option>)}
+        </select>
+      </label>
+    </Section>
   );
 }

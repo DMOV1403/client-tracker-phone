@@ -103,3 +103,27 @@ export function reminders(clients: Client[], trips: Trip[], now: string, dismiss
 export function travellingNow(trips: Trip[], now: string): Trip[] {
   return trips.filter((t) => t.status === "booked" && isDay(t.start) && t.start <= now && now <= (isDay(t.end) ? t.end : t.start));
 }
+
+export interface Unfinished { tripId: string; taskId: string; text: string; detail: string; startedAt: string }
+
+/**
+ * Tasks she started and has not finished, once the current session is older than
+ * `hours` and the task is not snoozed. Oldest first. `hours` 0 turns this off.
+ */
+export function unfinished(clients: Client[], trips: Trip[], nowMs: number, hours: number): Unfinished[] {
+  if (!hours) return [];
+  const byId = new Map(clients.map((c) => [c.id, c]));
+  const out: Unfinished[] = [];
+  for (const t of trips) {
+    if (t.status === "lost") continue;
+    for (const x of t.tasks) {
+      if (x.done || !x.startedAt) continue;
+      const started = Date.parse(x.startedAt);
+      if (Number.isNaN(started) || nowMs - started < hours * 3600_000) continue;
+      if (x.snoozedUntil && Date.parse(x.snoozedUntil) > nowMs) continue;
+      const who = byId.get(t.clientId)?.name ?? "Client";
+      out.push({ tripId: t.id, taskId: x.id, text: x.text, detail: t.destination ? `${who} · ${t.destination}` : who, startedAt: x.startedAt });
+    }
+  }
+  return out.sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+}

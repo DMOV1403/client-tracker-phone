@@ -12,6 +12,7 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max
 const day = (v: unknown) => (isDay(v) ? v : "");
 const bool = (v: unknown) => v === true;
 const iso = (v: unknown) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? v : nowIso());
+const time = (v: unknown) => (typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? v : "");
 const id = (v: unknown) => (typeof v === "string" && /^[\w-]{8,64}$/.test(v) ? v : uid());
 const cents = (v: unknown) => (typeof v === "number" && Number.isSafeInteger(v) && Math.abs(v) < 1e12 ? v : null);
 const list = (v: unknown, max: number) => (Array.isArray(v) ? v.slice(0, max) : []);
@@ -22,7 +23,19 @@ export const MAX = { short: 200, task: 2000, note: 100_000, tasks: 1000, booking
 
 export function normTask(v: unknown): Task {
   const o = obj(v);
-  return { id: id(o.id), text: str(o.text, MAX.task), due: day(o.due), done: bool(o.done), doneAt: o.done && typeof o.doneAt === "string" ? o.doneAt : "", created: iso(o.created) };
+  const done = bool(o.done);
+  return {
+    id: id(o.id),
+    text: str(o.text, MAX.task),
+    due: day(o.due),
+    done,
+    doneAt: done && typeof o.doneAt === "string" ? o.doneAt : "",
+    created: iso(o.created),
+    // Added in v2.2. Older saved data and backups have none of these, and load as "not started".
+    startedAt: done ? "" : time(o.startedAt),
+    workedMs: typeof o.workedMs === "number" && Number.isFinite(o.workedMs) && o.workedMs > 0 ? Math.min(Math.round(o.workedMs), 1e11) : 0,
+    snoozedUntil: done ? "" : time(o.snoozedUntil),
+  };
 }
 
 function normBooking(v: unknown): Booking {

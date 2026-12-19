@@ -56,6 +56,12 @@ const emit = () => {
   subs.forEach((f) => f());
 };
 
+/** Call `f` after every change to the data. Returns the unsubscribe. */
+export const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => void subs.delete(f);
+};
+
 /** Re-render the calling component whenever the data changes. */
 export function useStore(): State {
   const [seen, set] = useState(version);
