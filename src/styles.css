@@ -28,7 +28,7 @@
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --tab-h: 50px;
 
-  color-scheme: light dark;
+  color-scheme: light;
   font: 17px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -36,27 +36,6 @@
   color: var(--ink);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121212;
-    --card: #1d1c1a;
-    --raise: #2a2826;
-    --ink: #f3f0ea;
-    --ink-2: #b3ada3;
-    --ink-3: #938e86;
-    --line: rgb(243 240 234 / 0.1);
-    --line-strong: rgb(243 240 234 / 0.2);
-    --accent: #8fb8e6;
-    --accent-ink: #0e1a26;
-    --accent-soft: rgb(143 184 230 / 0.14);
-    --on-danger: #1a0806;
-    --danger: #ff8a7f;
-    --ok: #7fcf9c;
-    --warn: #f0b25a;
-    --bar: rgb(18 18 18 / 0.94);
-    --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset;
-  }
-}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overscroll-behavior: none; }
@@ -383,11 +362,6 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .kind.birthday { --k: #b0476d; }
 .kind.followup { --k: #6a55a8; }
 .kind.welcome { --k: #2b7f86; }
-@media (prefers-color-scheme: dark) {
-  .kind.birthday { --k: #f08bb0; }
-  .kind.followup { --k: #b7a6f0; }
-  .kind.welcome { --k: #7fd0d6; }
-}
 .late .kind { --k: var(--danger); }
 .kind.task { --k: var(--ink-2); }
 
@@ -470,7 +444,6 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .status.travelling { color: var(--ok); }
 .status.back, .status.done { color: var(--ink-3); }
 .status.lost { color: var(--ink-3); text-decoration: line-through; }
-@media (prefers-color-scheme: dark) { .status.quoted { color: #b7a6f0; } }
 
 /* ---------- Trip ticket (detail hero) ---------- */
 
@@ -492,9 +465,6 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   mask:
     radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat,
     radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
-}
-@media (prefers-color-scheme: dark) {
-  .hero-ticket { color: #f3f7fc; background: radial-gradient(120% 140% at 0% 0%, rgb(255 255 255 / 0.08), transparent 60%), linear-gradient(160deg, #23496d, #172f47); box-shadow: none; }
 }
 .hero-main, .hero-stub { display: flex; flex-direction: column; padding: 18px 18px 20px; min-width: 0; }
 .hero-stub { border-left: 1.5px dashed rgb(255 255 255 / 0.35); align-items: flex-end; text-align: right; }
@@ -579,7 +549,6 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   color: hsl(var(--h) 35% 30%);
   background: hsl(var(--h) 35% 90%);
 }
-@media (prefers-color-scheme: dark) { .avatar { color: hsl(var(--h) 45% 85%); background: hsl(var(--h) 25% 24%); } }
 .person-head { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 12px; }
 .person-head > .avatar { inline-size: 72px; block-size: 72px; font-size: 26px; }
 .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
@@ -736,7 +705,6 @@ dialog::backdrop { background: rgb(0 0 0 / 0.35); overflow: hidden; overscroll-b
 .toast.on { opacity: 1; translate: -50% 0; pointer-events: auto; }
 .toast:not(:has(.pill-btn)) { padding-right: 16px; }
 .toast .pill-btn, .update .pill-btn { background: rgb(255 255 255 / 0.16); color: inherit; }
-@media (prefers-color-scheme: dark) { .toast .pill-btn, .update .pill-btn { background: rgb(0 0 0 / 0.1); } }
 .update { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 64px); }
 
 /* ---------- Add to Home Screen guide ---------- */
